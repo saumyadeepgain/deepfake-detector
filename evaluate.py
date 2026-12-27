@@ -27,6 +27,7 @@ Usage
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -36,7 +37,7 @@ from sklearn.metrics import classification_report
 from tqdm import tqdm
 
 import config
-from dataset import get_dataloaders, get_test_dataset
+from dataset import get_dataloaders
 from model import load_model
 from gradcam import run_gradcam_batch
 from utils import (
@@ -95,8 +96,25 @@ def run_inference(model, loader, device) -> tuple:
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
+def save_evaluation(path, checkpoint, threshold, labels, metrics):
+    """Write aggregate scores without exposing local source paths or face images."""
+    report = {
+        "checkpoint": Path(checkpoint).name,
+        "threshold": threshold,
+        "test_images": len(labels),
+        "real_images": int((labels == 0).sum()),
+        "generated_images": int((labels == 1).sum()),
+        "metrics": {name: float(value) for name, value in metrics.items()},
+    }
+    encoded = json.dumps(report, indent=2, allow_nan=False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(encoded + "\n", encoding="utf-8")
+
+
 def main():
     args = parse_args()
+    if not 0 <= args.threshold <= 1:
+        raise SystemExit("Threshold must be between 0 and 1")
 
     # ── Device ────────────────────────────────────────────────────────────────
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -126,14 +144,9 @@ def main():
     metrics = compute_metrics(y_true, y_probs, threshold=args.threshold)
     print_metrics_table(metrics, header="Test Set Metrics")
 
-    # ── Goal check ────────────────────────────────────────────────────────────
-    print("\n  ── Performance Targets ─────────────────────────────────────")
-    acc_target  = metrics["accuracy"] >= 0.92
-    auc_target  = metrics["roc_auc"] >= 0.97
-    r2_target   = metrics["r2"] >= 0.70
-    print(f"  Accuracy ≥ 92% : {'✅' if acc_target else '❌'}  ({metrics['accuracy']:.2%})")
-    print(f"  ROC-AUC  ≥ 97% : {'✅' if auc_target else '❌'}  ({metrics['roc_auc']:.4f})")
-    print(f"  R² score ≥ 0.70: {'✅' if r2_target  else '❌'}  ({metrics['r2']:.4f})")
+    report_path = config.OUTPUT_DIR / "evaluation.json"
+    save_evaluation(report_path, ckpt_path, args.threshold, y_true, metrics)
+    print(f"  Evaluation metrics saved to {report_path}")
 
     # ── Detailed classification report ────────────────────────────────────────
     print("\n  ── Classification Report ──────────────────────────────────")
@@ -161,13 +174,14 @@ def main():
     # ── Grad-CAM ──────────────────────────────────────────────────────────────
     if not args.no_gradcam:
         print("\n  Generating Grad-CAM visualisations…")
-        test_ds = get_test_dataset(subset_size=args.subset)
+        test_ds = test_loader.dataset
         run_gradcam_batch(
             model=model,
             dataset=test_ds,
             device=device,
             n_samples=config.GRADCAM_SAMPLES,
             save_dir=config.GRADCAM_DIR,
+            threshold=args.threshold,
         )
 
     # ── Summary ───────────────────────────────────────────────────────────────

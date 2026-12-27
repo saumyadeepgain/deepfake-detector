@@ -201,6 +201,7 @@ def visualise_gradcam(
     label: int,
     save_path: Optional[Path] = None,
     alpha: float = 0.4,
+    threshold: float = 0.5,
 ) -> np.ndarray:
     """
     Run Grad-CAM on a single image and produce a 3-panel figure:
@@ -229,13 +230,15 @@ def visualise_gradcam(
 
     # ── Grad-CAM ─────────────────────────────────────────────────────────────
     gcam    = GradCAM(model, layer_name=config.GRADCAM_LAYER)
-    heatmap = gcam(img_tensor)
-    gcam.remove_hooks()
+    try:
+        heatmap = gcam(img_tensor)
+    finally:
+        gcam.remove_hooks()
 
     # ── Prediction ───────────────────────────────────────────────────────────
     with torch.no_grad():
         prob_fake = torch.sigmoid(model(img_tensor)).item()
-    pred_label = "FAKE" if prob_fake >= 0.5 else "REAL"
+    pred_label = "FAKE" if prob_fake >= threshold else "REAL"
     gt_label   = "FAKE" if label == 1 else "REAL"
     correct    = "✓" if pred_label == gt_label else "✗"
 
@@ -286,6 +289,7 @@ def run_gradcam_batch(
     device: torch.device,
     n_samples: int = config.GRADCAM_SAMPLES,
     save_dir: Path = config.GRADCAM_DIR,
+    threshold: float = 0.5,
 ):
     """
     Generate Grad-CAM visualisations for n_samples images from `dataset`.
@@ -314,7 +318,7 @@ def run_gradcam_batch(
         save_path = save_dir / f"gradcam_{i:04d}_{'fake' if label else 'real'}.png"
 
         try:
-            visualise_gradcam(model, img_path, device, label, save_path=save_path)
+            visualise_gradcam(model, img_path, device, label, save_path=save_path, threshold=threshold)
             print(f"    [{i+1}/{len(selected)}] Saved → {save_path.name}")
         except Exception as e:
             print(f"    [{i+1}/{len(selected)}] SKIPPED {img_path.name}: {e}")

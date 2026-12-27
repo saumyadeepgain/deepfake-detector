@@ -179,15 +179,17 @@ def load_detector():
 # Inference helper
 # ─────────────────────────────────────────────────────────────────────────────
 
-def predict(model, pil_img: Image.Image, device):
+def predict(model, pil_img: Image.Image, device, alpha=0.45):
     """Run inference and Grad-CAM on a PIL image."""
     transform = get_gradcam_transform()
     img_tensor = transform(pil_img.resize((config.IMG_SIZE, config.IMG_SIZE))).unsqueeze(0).to(device)
 
     # Grad-CAM
     gcam    = GradCAM(model, layer_name=config.GRADCAM_LAYER)
-    heatmap = gcam(img_tensor)
-    gcam.remove_hooks()
+    try:
+        heatmap = gcam(img_tensor)
+    finally:
+        gcam.remove_hooks()
 
     # Prediction
     with torch.no_grad():
@@ -195,7 +197,7 @@ def predict(model, pil_img: Image.Image, device):
 
     # Overlay
     img_np  = np.array(pil_img.resize((config.IMG_SIZE, config.IMG_SIZE)).convert("RGB"), dtype=np.uint8)
-    overlay = overlay_heatmap(img_np, heatmap, alpha=0.45)
+    overlay = overlay_heatmap(img_np, heatmap, alpha=alpha)
     heatmap_rgb = apply_colormap(heatmap)
 
     return prob_fake, img_np, heatmap_rgb, overlay
@@ -252,6 +254,8 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+st.caption("Research demo for a specific face dataset. A score cannot verify authenticity, "
+           "and highlighted regions do not prove manipulation.")
 tab1, tab2, tab3 = st.tabs(["🖼️ Analyze Image", "📊 Model Performance", "🎨 Grad-CAM Gallery"])
 
 
@@ -270,16 +274,21 @@ with tab1:
         if model is None:
             st.error("⚠️ Model not loaded. Run `python train.py` first.")
         else:
-            pil_img = Image.open(BytesIO(uploaded.read())).convert("RGB")
+            try:
+                with Image.open(BytesIO(uploaded.read())) as source:
+                    pil_img = source.convert("RGB")
+            except (OSError, ValueError):
+                st.error("Unable to read this image. Choose a valid JPEG, PNG or WebP file.")
+                st.stop()
 
             with st.spinner("Analyzing with Grad-CAM…"):
-                prob_fake, img_np, heatmap_rgb, overlay = predict(model, pil_img, device)
+                prob_fake, img_np, heatmap_rgb, overlay = predict(model, pil_img, device, alpha=alpha)
                 is_fake = prob_fake >= threshold
 
             # ── Verdict ──────────────────────────────────────────────────────
             verdict_html = (
-                '<span class="badge-fake">⚠ AI-GENERATED</span>' if is_fake
-                else '<span class="badge-real">✅ REAL</span>'
+                '<span class="badge-fake">Model prediction · Generated</span>' if is_fake
+                else '<span class="badge-real">Model prediction · Photograph</span>'
             )
             conf = prob_fake if is_fake else 1 - prob_fake
 
@@ -287,9 +296,9 @@ with tab1:
             with col_verdict:
                 st.markdown("<br>", unsafe_allow_html=True)
                 st.markdown(verdict_html, unsafe_allow_html=True)
-                st.markdown(f"**Confidence: {conf:.1%}**")
+                st.markdown(f"**Class score · {conf:.1%}**")
             with col_conf:
-                st.markdown("##### P(FAKE)")
+                st.markdown("##### Generated-class score")
                 st.progress(float(prob_fake))
                 st.caption(f"Raw score: {prob_fake:.4f}  |  Threshold: {threshold}")
 
@@ -304,7 +313,7 @@ with tab1:
                 with cols[1]:
                     st.markdown('<p class="section-header">Grad-CAM Heatmap</p>', unsafe_allow_html=True)
                     st.image(heatmap_rgb, use_container_width=True)
-                    st.caption("Bright = regions that influenced the decision most")
+                    st.caption("Bright areas support the generated class, even when the predicted class is photograph.")
             with cols[-1]:
                 st.markdown('<p class="section-header">Grad-CAM Overlay</p>', unsafe_allow_html=True)
                 st.image(overlay, use_container_width=True)

@@ -96,11 +96,10 @@ class FaceDataset(Dataset):
         label = self.labels[idx]
 
         try:
-            img = Image.open(path).convert("RGB")
-        except Exception as e:
-            # Return black image on corrupt file — rare in this dataset
-            print(f"[WARNING] Could not open {path}: {e}")
-            img = Image.new("RGB", (config.IMG_SIZE, config.IMG_SIZE))
+            with Image.open(path) as source:
+                img = source.convert("RGB")
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Unreadable face image: {path}") from exc
 
         if self.transform:
             img = self.transform(img)
