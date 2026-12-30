@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generated-face research · implementation review</title>
+<style>
+:root{color-scheme:light;--bg:#eef2f7;--ink:#172945;--accent:#286078;--sub:#506276;--line:#cdd7e3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.55 system-ui,sans-serif;color:var(--ink)}
+main{max-width:1140px;margin:auto;padding:36px 22px 56px}header{padding:24px 0 30px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:750;color:var(--accent)}
+h1{font-size:clamp(2rem,4.2vw,3.3rem);line-height:1.08;margin:.4rem 0;letter-spacing:-.045em}h2{margin:0;font-size:1.25rem}
+p{margin:.6rem 0;color:var(--sub)}.callout{margin:22px 0;padding:18px 22px;background:#fff;border-left:5px solid #bd8030;border-radius:12px}
+.grid,.flow{display:grid;gap:13px;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0}
+.flow{grid-template-columns:repeat(4,minmax(0,1fr))}.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+.status{display:inline-block;border-radius:40px;padding:4px 9px;font-size:.74rem;font-weight:750;background:#dfeff0;color:#144c61;letter-spacing:.045em;text-transform:uppercase}
+.missing{background:#fff0d4;color:#774810}.flow strong{display:block;color:var(--accent);font-size:1.05rem}.mono{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+a{color:#174f80;text-decoration-thickness:2px;text-underline-offset:3px}a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+section{margin:25px 0}footer{border-top:1px solid var(--line);padding-top:12px;font-size:.85rem;color:var(--sub)}
+@media(max-width:720px){.grid,.flow{grid-template-columns:1fr}main{padding-top:16px}.card{padding:16px}}
+</style></head>
+<body><main><header><div class="eyebrow">Research portfolio / computer vision</div><h1>Generated-face score<br>implementation review</h1><p>DenseNet121 binary classification and Grad-CAM explanation, with explicit evidence limits.</p></header>
+<div class="callout"><strong>Research implementation, not an authenticity product.</strong><p>No trained checkpoint, held-out predictions or measured accuracy is published in this repository. No faces, heatmaps or classifier outputs are generated in this brief.</p></div>
+<section aria-labelledby="flow-title"><h2 id="flow-title">How the research pipeline is organized</h2><div class="flow">
+<div class="card"><span class="eyebrow">01 / input</span><strong>Permitted local dataset</strong><p>Train and test folders; stratified validation.</p></div>
+<div class="card"><span class="eyebrow">02 / model</span><strong>DenseNet121</strong><p>Three-phase fitting and a binary classifier head.</p></div>
+<div class="card"><span class="eyebrow">03 / evaluation</span><strong>Held-out score audit</strong><p>Aggregate metrics with a prespecified threshold.</p></div>
+<div class="card"><span class="eyebrow">04 / interface</span><strong>Streamlit and Grad-CAM</strong><p>Local image preview and generated-class explanation.</p></div>
+</div></section>
+<section aria-labelledby="evidence-title"><h2 id="evidence-title">Evidence at the reviewed main commit</h2><div class="grid">
+<div class="card"><span class="status">Verified repository</span><h2>Implementation</h2><p>Python training, dataset, evaluation, app and Grad-CAM sources are present. GitHub smoke CI <a href="https://github.com/saumyadeepgain/deepfake-detector/actions/runs/52081064894">52081064894</a> passed.</p></div>
+<div class="card"><span class="status missing">Not bundled</span><h2>Validation</h2><p>Outputs directories contain placeholders only. No checkpoint, held-out report, trained accuracy or actual gallery imagery can be inspected.</p></div>
+<div class="card"><span class="status missing">Not verified live</span><h2>Website</h2><p>Streamlit source is available for a local run. No hosted inference site or production availability is established.</p></div>
+</div></section>
+<section><h2>Release gates</h2><div class="card"><p>Train with authorized data. Document splits, frozen threshold, calibration and out-of-domain performance. Assess benign image transformations, fairness and failure modes. Publish only permitted aggregate results; never use a score to authenticate an image or identify a person.</p></div></section>
+<footer>Audited main: <span class="mono">a0056944e59ab7b0e36aa35b22670d833b658451</span> · Offline evidence brief, 30 Dec 2026.</footer></main></body></html>

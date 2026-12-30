@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python -m unittest -v test_evaluation
 ```
 
-These checks exercise Grad-CAM on CPU, invalid image handling and the evaluation report. No Kaggle credentials or pretrained weights are needed for the tests.
+These checks exercise Grad-CAM on CPU, synthetic image augmentation, invalid image handling and the evaluation report. The review UI gallery bounds have separate standard-library tests: `python -m unittest -v test_review_ui`. No Kaggle credentials or pretrained weights are needed for the tests.
 
 ## Train and inspect a model
 
@@ -37,3 +37,7 @@ The DenseNet backbone extracts visual features. A classification head produces o
 A bright region can reflect compression, cropping or background cues. The score cannot authenticate an image or identify a specific manipulation. Testing other generators, cameras and compression levels is necessary before drawing conclusions beyond this dataset.
 
 [Model architecture reference](https://arxiv.org/abs/1608.06993) · [Exploratory notebook](notebooks/analysis.ipynb) · [MIT license](LICENSE)
+
+## Portfolio review and limitations
+
+[Open the offline evidence brief](docs/review.html). It summarizes the code paths and missing validation evidence without showing faces or simulated model metrics. Live Streamlit inference remains conditional on a trusted, locally trained checkpoint and a permitted input. The application does not authenticate an image or identify a specific manipulation. Keep evaluations and galleries local unless you have rights to publish every image.

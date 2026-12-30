@@ -40,9 +40,9 @@ def get_train_transform(img_size: int = config.IMG_SIZE) -> T.Compose:
         T.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.2, hue=0.05),
         T.RandomGrayscale(p=0.05),
         T.GaussianBlur(kernel_size=3, sigma=(0.1, 2.0)),
-        T.RandomErasing(p=0.2, scale=(0.02, 0.15), ratio=(0.3, 3.3)),
         T.ToTensor(),
         T.Normalize(mean=config.MEAN, std=config.STD),
+        T.RandomErasing(p=0.2, scale=(0.02, 0.15), ratio=(0.3, 3.3)),
     ])
 
 
