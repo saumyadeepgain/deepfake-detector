@@ -2,16 +2,22 @@ name: CI — Smoke Test
 
 on:
   push:
-    branches: [main]
+    branches: [main, "portfolio/full-audit-2026-12-30"]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   smoke-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -24,10 +30,13 @@ jobs:
           pip install streamlit pillow numpy scikit-learn matplotlib seaborn opencv-python tqdm
 
       - name: Import check — model
-        run: python -c "from model import build_model; import torch; m = build_model(torch.device('cpu')); print('model OK')"
+        run: python -c "from model import build_model; import torch; m = build_model(torch.device('cpu'), pretrained=False); print('model OK')"
 
       - name: Import check — gradcam
         run: python -c "from gradcam import GradCAM; print('gradcam OK')"
 
       - name: Import check — utils
         run: python -c "from utils import compute_metrics; import numpy as np; m = compute_metrics(np.array([0,1,0,1]), np.array([0.1,0.9,0.2,0.8])); print('metrics OK:', m)"
+
+      - name: Run synthetic regression tests (CPU, no model weights)
+        run: OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -m unittest -v test_evaluation test_review_ui

@@ -136,7 +136,7 @@ class DeepfakeDetector(nn.Module):
     # ─────────────────────────────────────────────────────────────────────────
 
     def predict_proba(self, x: torch.Tensor) -> torch.Tensor:
-        """Return sigmoid-calibrated P(fake) in [0, 1]."""
+        """Return a sigmoid score in [0, 1]; calibration is not established."""
         with torch.no_grad():
             return torch.sigmoid(self.forward(x))
 
@@ -180,7 +180,7 @@ def build_model(
 def load_model(checkpoint_path: str, device: torch.device) -> DeepfakeDetector:
     """Load a saved checkpoint and return the model in eval mode."""
     model = DeepfakeDetector(pretrained=False, freeze_backbone=False)
-    state = torch.load(checkpoint_path, map_location=device)
+    state = torch.load(checkpoint_path, map_location=device, weights_only=True)
     # Handle both raw state_dict and wrapped checkpoint formats
     if "model_state_dict" in state:
         state = state["model_state_dict"]

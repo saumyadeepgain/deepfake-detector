@@ -15,14 +15,14 @@ python -m pip install -r requirements.txt
 python -m unittest -v test_evaluation
 ```
 
-These checks exercise Grad-CAM on CPU, invalid image handling and the evaluation report. No Kaggle credentials or pretrained weights are needed for the tests.
+These checks exercise Grad-CAM on CPU, synthetic image augmentation, invalid image handling and the evaluation report. The review UI gallery bounds have separate standard-library tests: `python -m unittest -v test_review_ui`. No Kaggle credentials or pretrained weights are needed for the tests.
 
 ## Train and inspect a model
 
 1. Obtain [140k Real and Fake Faces](https://www.kaggle.com/datasets/xhlulu/140k-real-and-fake-faces) under the dataset’s terms. Use `python setup_dataset.py` or extract the files into `data/real_vs_fake/real-vs-fake/`. Both `train/` and `test/` should contain `real/` and `fake/` directories.
 2. Run `python train.py`. The training script fits the classification head first, then unfreezes the last two dense blocks and finally the full backbone. The default checkpoint is `outputs/models/densenet121_best.pth`.
 3. Run `python evaluate.py --threshold 0.5` to score the test set and export the plots. Choose any alternative threshold on validation data before evaluating.
-4. Launch `python -m streamlit run app.py` and use an image you have permission to analyze.
+4. Launch `python -m streamlit run app.py --server.address 127.0.0.1` and use an image you have permission to analyze.
 
 | Output | What to inspect |
 | --- | --- |
@@ -37,3 +37,9 @@ The DenseNet backbone extracts visual features. A classification head produces o
 A bright region can reflect compression, cropping or background cues. The score cannot authenticate an image or identify a specific manipulation. Testing other generators, cameras and compression levels is necessary before drawing conclusions beyond this dataset.
 
 [Model architecture reference](https://arxiv.org/abs/1608.06993) · [Exploratory notebook](notebooks/analysis.ipynb) · [MIT license](LICENSE)
+
+## Portfolio review and limitations
+
+[Open the offline evidence brief](docs/review.html). It summarizes the code paths and missing validation evidence without showing faces or simulated model metrics. Live Streamlit inference remains conditional on a trusted, locally trained checkpoint and a permitted input. The application does not authenticate an image or identify a specific manipulation. Keep evaluations and galleries local unless you have rights to publish every image.
+
+**Local single-user boundary.** Do not publish the image upload interface or create a tunnel. Use only a provenance-verified checkpoint and an image you have permission to process; do not upload sensitive portraits. The process-wide inference lock serializes mutable Grad-CAM hooks and model calls; the pure synthetic concurrency check is not a multi-user privacy or load test. No public inference release is approved.
