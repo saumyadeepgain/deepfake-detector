@@ -12,7 +12,7 @@ Features
   • Model performance dashboard (metrics + plots)
 
 Run with:
-    streamlit run app.py
+    streamlit run app.py --server.address 127.0.0.1
 """
 
 import sys
@@ -33,7 +33,7 @@ import config
 from dataset import get_gradcam_transform, get_val_transform
 from gradcam import GradCAM, overlay_heatmap, denormalise, apply_colormap
 from model import load_model, DeepfakeDetector
-from review_ui import gallery_bounds
+from review_ui import INFERENCE_LOCK, gallery_bounds
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -183,16 +183,16 @@ def predict(model, pil_img: Image.Image, device, alpha=0.45):
     transform = get_gradcam_transform()
     img_tensor = transform(pil_img.resize((config.IMG_SIZE, config.IMG_SIZE))).unsqueeze(0).to(device)
 
-    # Grad-CAM
-    gcam    = GradCAM(model, layer_name=config.GRADCAM_LAYER)
-    try:
-        heatmap = gcam(img_tensor)
-    finally:
-        gcam.remove_hooks()
-
-    # Prediction
-    with torch.no_grad():
-        prob_fake = torch.sigmoid(model(img_tensor)).item()
+    # Shared cached model: keep hook registration, forward/backward, removal
+    # and the ordinary prediction in the same process-wide critical section.
+    with INFERENCE_LOCK:
+        gcam = GradCAM(model, layer_name=config.GRADCAM_LAYER)
+        try:
+            heatmap = gcam(img_tensor)
+        finally:
+            gcam.remove_hooks()
+        with torch.no_grad():
+            prob_fake = torch.sigmoid(model(img_tensor)).item()
 
     # Overlay
     img_np  = np.array(pil_img.resize((config.IMG_SIZE, config.IMG_SIZE)).convert("RGB"), dtype=np.uint8)
@@ -208,6 +208,7 @@ def predict(model, pil_img: Image.Image, device, alpha=0.45):
 
 with st.sidebar:
     st.markdown("## 🔍 Deepfake Detector")
+    st.caption("Local research only: trusted checkpoint, permitted image, no shared or public service.")
     st.markdown("---")
 
     model, device, model_error = load_detector()
