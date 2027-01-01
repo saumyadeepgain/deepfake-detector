@@ -1,0 +1,52 @@
+"""Generate an offline, self-contained evidence board from the audited release JSON."""
+from pathlib import Path
+from html import escape
+import json
+
+P=Path(__file__).resolve().parent
+d=json.loads((P/"release_audit.json").read_text())
+names={
+    "pilot":("DenseNet-121 pilot","One source; small held-out sample"),
+    "spectrum_in_domain":("Frequency classifier","One participating source"),
+    "spectrum_transfer":("Transfer failure","New corpus, fixed classifier"),
+    "mixed_in_domain_original":("Mixed training / original","Original participating corpus"),
+    "mixed_same_participating_external":("Mixed training / external","Second participating corpus—not unseen")}
+def pct(x):return f"{x*100:.2f}%"
+def line(label,v,style):
+    return f'<div class="metric"><span>{escape(label)}</span><strong>{pct(v)}</strong><div class="track"><div class="{style}" style="width:{v*100:.4f}%"></div></div></div>'
+rows=[]
+for key,m in d["metrics_audited"].items():
+    name,description=names[key]
+    t=" fail" if key=="spectrum_transfer" else ""
+    rows.append(f'<article class="result{t}"><div><div class="eyebrow">{escape(description)}</div><h3>{escape(name)}</h3><span class="n">N = {m["n"]:,}</span></div><div>{line("Accuracy",m["accuracy"],"good")}{line("Real photographs wrongly flagged",m["raw_false_flag_real"],"risk")}{line("Generated samples missed",m["raw_missed_generated"],"risk")}</div></article>')
+body=''.join(rows)
+html='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Deepfake detection / Evaluation evidence</title><style>
+:root{--ink:#18312e;--sub:#486560;--line:#d9e5de;--paper:#f1f4ed;--card:#fff;--ok:#3c796e;--risk:#b75d42}
+*{box-sizing:border-box} body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}main{width:min(1120px,100%);margin:auto;padding:40px 26px 56px}
+header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:30px}.eyebrow{font-size:12px;letter-spacing:.085em;text-transform:uppercase;font-weight:650;color:var(--sub)}h1{font-size:clamp(36px,5vw,64px);line-height:1.06;margin:12px 0 15px;letter-spacing:-.04em}h2{font-size:clamp(23px,3vw,32px);margin:18px 0 12px}h3{margin:7px 0 10px;font-size:20px}.lead{max-width:70ch;color:var(--sub)}.notice{border-radius:12px;background:#e7ece3;border-left:4px solid var(--ok);padding:17px 20px;margin:20px 0;color:var(--ink)}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:24px 0}.card{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:22px}.big{font-size:31px;font-weight:700;letter-spacing:-.04em;display:block}.muted{color:var(--sub);font-size:14px}.results{display:grid;gap:12px}.result{display:grid;grid-template-columns:1fr 1.6fr;align-items:center;gap:25px;border-radius:14px;border:1px solid var(--line);padding:21px;background:white}.result.fail{border-left:5px solid var(--risk)}.n{font-size:13px;color:var(--sub)}.metric{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin:8px 0;font-size:13px}.track{grid-column:1/-1;height:8px;background:#e4e9e2;border-radius:20px;overflow:hidden}.good,.risk{height:100%}.good{background:var(--ok)}.risk{background:var(--risk)}.finish{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:25px 0}.finish ul{padding-left:20px;margin:10px 0}.finish li{margin:9px 0}footer{font-size:13px;color:var(--sub);border-top:1px solid var(--line);padding-top:16px}a{color:#245a51;text-decoration:underline;text-underline-offset:3px}:focus-visible{outline:3px solid #c66c43;outline-offset:4px}
+@media(max-width:720px){main{padding:25px 16px 34px}.cards,.finish{grid-template-columns:1fr}.result{grid-template-columns:1fr;gap:8px;padding:17px}.card{padding:17px}.metric{font-size:12px}.big{font-size:27px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}} 
+</style></head><body><main><header><div class="eyebrow">Saumyadeep Gain / Deepfake detection / JAN 2027</div><h1>Performance is not<br>the same as trust.</h1><p class="lead">A verification board for the supplied computer-vision research, with failure rates alongside every result. Historical evidence and private, small-sample academic experiments are kept separate. Broad independent validation is still pending.</p><div class="notice"><strong>Research scope:</strong> historical figures were verified from saved confusion matrices. New private DFF experiments are one-corpus matched-file stress checks, not production validation or proof of generalization.</div></header>
+<section aria-labelledby="summary"><h2 id="summary">The domain shift problem</h2><div class="cards"><div class="card"><span class="eyebrow">Original unseen corpus</span><span class="big">48.14%</span><span class="muted">Accuracy; missed 502 of 512 generated examples.</span></div><div class="card"><span class="eyebrow">Mixed participating corpus</span><span class="big">74.12%</span><span class="muted">Fresh samples, but this corpus participates in training; not direct transfer improvement.</span></div><div class="card"><span class="eyebrow">New independent multi-source result</span><span class="big">Pending</span><span class="muted">One-corpus private research cannot establish multi-source or verified person-disjoint generalization.</span></div></div></section>
+<section aria-labelledby="historical"><h2 id="historical">Historical evidence, audited</h2><div class="results">'''+body+'''</div><p class="muted">Different cohorts and sample sizes prevent direct attribution to retraining. AUC could be recomputed from individual saved pilot scores only. All percentages are descriptive historical results, not confidence or future reliability.</p></section>
+<section class="finish" aria-label="Implementation and prerequisites"><article class="card"><div class="eyebrow">Implemented in updated protocol</div><h2>Leakage controls</h2><ul><li>Exact and mirrored near-duplicate rejection across groups.</li><li>Leave-one-source-out folds and separate selection/calibration.</li><li>Source/class/group-balanced training and distortion stress tests.</li><li>Selective metrics with conservative abstention when calibration lacks evidence.</li></ul></article><article class="card"><div class="eyebrow">Still required</div><h2>Real validation</h2><ul><li>Permission-reviewed local camera/generated images with documented generator and group IDs.</li><li>At least three paired source domains, multiple generators and adequate calibration groups.</li><li>Do not tune on the outer holdouts repeatedly.</li><li>No public image uploads, face matching or production authenticity claim.</li></ul></article></section>
+<footer>Private portfolio review • Evidence can be traced to the supplied release and <a href="release_audit.json" download>aggregate audit JSON</a>. Protocol tests use synthetic fixture data only. No photographs are included. No user study, verified identity separation, production authentication claim or new broad generalization accuracy.</footer></main></body></html>'''
+private=[]
+probe_path=P/"dff_private_probe.json"
+adapt_path=P/"dff_private_adaptation.json"
+if probe_path.exists():
+    probe=json.loads(probe_path.read_text())
+    cards=[]
+    for g in ("text2img","inpainting","insight"):
+        a=probe["matrices"]["vision-spectrum"][g]["clean"];b=probe["matrices"]["mixed"][g]["clean"]
+        cards.append(f'<article class="card"><div class="eyebrow">{escape(g)}</div><h3>Matched test · 64</h3>{line("Original spectrum",a["accuracy"],"good")}{line("Mixed reference",b["accuracy"],"good")}<p class="muted">Mixed reference: {b["false_generated_real_n"]}/32 real wrongly flagged; {b["missed_generated_n"]}/32 generated missed.</p></article>')
+    private.append('<section aria-labelledby="probe"><h2 id="probe">New · Private fixed-checkpoint probe</h2><div class="notice"><strong>32 matched original-file groups × 4 variants (128 images).</strong> One official DFF corpus. Same camera set reused in each generator comparison, prior mixed training samples undocumented. This is exploratory, not a direct fresh held-out comparison for the mixed model.</div><div class="cards">'+''.join(cards)+'</div><p class="muted">Strict byte-range cap, no source image persisted, no raw media or per-case scores shared. Academic review only. <a href="dff_private_probe.json" download>Aggregate report</a>.</p></section>')
+if adapt_path.exists():
+    a=json.loads(adapt_path.read_text());cards=[]
+    for g,f in a["folds"].items():
+        v=f["test_metrics"]["clean"]["calibrated"];raw=f["test_metrics"]["clean"]["uncalibrated"];b=f["frozen_baseline_same_test_groups"]["clean"];delta=f["paired_clean_calibrated_accuracy_delta_vs_spectrum"]
+        lo,hi=delta["nominal_bootstrap_95"]
+        cards.append(f'<article class="card"><div class="eyebrow">Held generator / {escape(g)}</div><h3>40 test images</h3>{line("New uncalibrated accuracy",raw["accuracy"],"good")}{line("New calibrated accuracy",v["raw_balanced_accuracy"],"good")}{line("Frozen source comparator",b["vision-spectrum"]["accuracy"],"good")}{line("Frozen mixed reference*",b["mixed"]["accuracy"],"good")}{line("Selective coverage",v["coverage"],"risk")}<p class="muted">Paired delta: {delta["point"]:+.1%}; nominal group-bootstrap {lo:+.1%} to {hi:+.1%}. Small matched cohort.</p></article>')
+    private.append('<section aria-labelledby="adapt"><h2 id="adapt">New · Separate held-generator adaptation</h2><div class="notice"><strong>64 different matched groups × 4 variants (256 images).</strong> 28/8/8/20 groups fit/select/calibrate/test. Each target generator absent from training, selection and calibration; same-corpus file group study only. No verified unique-person split. *Mixed historical reference may have trained on unknown DFF samples.</div><div class="cards">'+''.join(cards)+'</div><p class="muted">Uncalibrated and calibrated model accuracy use 0.50 decision scores; calibration worsened accuracy on this small study. Selective outcomes use the separate abstention gate; selective outcomes use the separate abstention gate. An 8-group calibration set is insufficient to establish a reliable 5% nominal error bound. <a href="dff_private_adaptation.json" download>Aggregate report</a> · <a href="DFF_ACADEMIC_REVIEW.md">Methods and rights</a>.</p></section>')
+if private:
+    html=html.replace('<section class="finish"', ''.join(private)+'<section class="finish"',1)
+(P/"deepfake_audit.html").write_text(html)
