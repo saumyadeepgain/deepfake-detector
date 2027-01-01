@@ -1,6 +1,8 @@
 # Face image classification with DenseNet121 and Grad-CAM
 
-[**Inspect held-out errors and thresholds**](https://saumyadeep-gain.onrender.com/models/vision.html) · [Training and evaluation notes](https://github.com/saumyadeepgain/feature-prioritization-engine/tree/main/studies/models)
+[**Inspect held-out errors and thresholds**](https://saumyadeep-gain.onrender.com/models/vision.html) · [Training and evaluation notes](https://github.com/saumyadeepgain/feature-prioritization-engine/blob/main/studies/validation.md)
+
+On a separate 1,024-image test, a frequency classifier reached 69.34% accuracy. It fell to 48.14% on DeepFakeFace. Mixed-source training yielded 65.53% and 74.12% on two fresh 1,024-image sets. The transfer failure limits any real-world interpretation.
 
 A frozen DenseNet-121 with a trained classifier head scored 88/128 correct at threshold 0.50 and ROC AUC 0.778 on one real-versus-synthetic face dataset. These results do not establish manipulation detection across cameras, video or new generators. The site uses saved predictions and contains no faces.
 
