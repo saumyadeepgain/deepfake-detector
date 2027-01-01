@@ -1,10 +1,14 @@
 # Face image classification with DenseNet121 and Grad-CAM
 
+[**Inspect held-out errors and thresholds**](https://saumyadeep-gain.onrender.com/models/vision.html) · [Training and evaluation notes](https://github.com/saumyadeepgain/feature-prioritization-engine/tree/main/studies/models)
+
+A frozen DenseNet-121 with a trained classifier head scored 88/128 correct at threshold 0.50 and ROC AUC 0.778 on one real-versus-synthetic face dataset. These results do not establish manipulation detection across cameras, video or new generators. The site uses saved predictions and contains no faces.
+
 Train a binary classifier to distinguish photographs from StyleGAN-generated faces, then inspect which regions increase the model’s generated-face score. The local Streamlit app lets you change the decision threshold and compare the original image with a heatmap.
 
 [Model](model.py) · [Training](train.py) · [Evaluation](evaluate.py) · [Grad-CAM](gradcam.py) · [App](app.py)
 
-**Project status.** Training and evaluation code are available. No trained checkpoint or held-out classification report is bundled. The earlier 92% accuracy figure is a target. The included CPU tests verify the code path with random weights and synthetic inputs.
+**Project status.** Training and evaluation code are available. The trained head is kept separately. The public study above provides held-out results. The earlier 92% accuracy figure is a target. The included CPU tests verify the code path with random weights and synthetic inputs.
 
 ## Run a local check
 
@@ -40,6 +44,6 @@ A bright region can reflect compression, cropping or background cues. The score 
 
 ## Portfolio review and limitations
 
-[Open the offline evidence brief](docs/review.html). It summarizes the code paths and missing validation evidence without showing faces or simulated model metrics. Live Streamlit inference remains conditional on a trusted, locally trained checkpoint and a permitted input. The application does not authenticate an image or identify a specific manipulation. Keep evaluations and galleries local unless you have rights to publish every image.
+[Open the offline evidence brief](docs/review.html). It summarizes the code paths and the original validation gaps without showing faces or simulated model metrics. Live Streamlit inference remains conditional on a trusted, locally trained checkpoint and a permitted input. The application does not authenticate an image or identify a specific manipulation. Keep evaluations and galleries local unless you have rights to publish every image.
 
 **Local single-user boundary.** Do not publish the image upload interface or create a tunnel. Use only a provenance-verified checkpoint and an image you have permission to process; do not upload sensitive portraits. The process-wide inference lock serializes mutable Grad-CAM hooks and model calls; the pure synthetic concurrency check is not a multi-user privacy or load test. No public inference release is approved.
