@@ -2,7 +2,7 @@
 
 [**Inspect held-out errors and thresholds**](https://saumyadeep-gain.onrender.com/models/vision.html) · [Training and evaluation notes](https://github.com/saumyadeepgain/feature-prioritization-engine/blob/main/studies/validation.md)
 
-On a separate 1,024-image test, a frequency classifier reached 69.34% accuracy. It fell to 48.14% on DeepFakeFace. Mixed-source training yielded 65.53% and 74.12% on two fresh 1,024-image sets. The transfer failure limits any real-world interpretation.
+The [cross-generator experiment](https://github.com/saumyadeepgain/feature-prioritization-engine/tree/main/studies/round2) trains on 6,144 real and generated images plus 1,536 transformed copies. With the same 0.50 cutoff on each 1,024-image comparison, the residual ensemble reached **75.88%** on StyleGAN, **91.89%** on DeepFakeFace text-to-image and **75.49%** on held-out inpainting. The previous mixed model scored 61.91% on that last set. Resizing and JPEG compression reduced the new inpainting result to **59.77%**. On an additional 256 matched source IDs, inpainting accuracy reached 75.78% before compression. These controlled image experiments cannot authenticate arbitrary photographs.
 
 A frozen DenseNet-121 with a trained classifier head scored 88/128 correct at threshold 0.50 and ROC AUC 0.778 on one real-versus-synthetic face dataset. These results do not establish manipulation detection across cameras, video or new generators. The site uses saved predictions and contains no faces.
 
